@@ -1,22 +1,42 @@
-from src.scraper import extraer_pagina
+import logging
+from pathlib import Path
+
 from src.comparator import comparar_y_exportar
+from src.scraper import extraer_catalogo
+
+
+def configurar_logs():
+    Path("logs").mkdir(exist_ok=True)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        handlers=[
+            logging.FileHandler("logs/monitor.log", encoding="utf-8"),
+            logging.StreamHandler(),
+        ],
+    )
 
 
 def main():
-    print("Extrayendo productos...")
-    try:
-        productos = extraer_pagina()
-    except Exception as e:
-        print(f"Error al extraer datos: {e}")
+    configurar_logs()
+    logging.info("Iniciando monitoreo de precios...")
+
+    productos = extraer_catalogo(max_paginas=5, pausa=0.5)
+
+    if not productos:
+        logging.warning("No se extrajo ningún producto. Proceso detenido.")
         return
 
     resumen = comparar_y_exportar(productos)
 
-    print(f"\nProceso terminado ({resumen['total']} productos analizados):")
-    print(f"  - Bajaron de precio: {resumen['bajaron']}")
-    print(f"  - Subieron de precio: {resumen['subieron']}")
-    print(f"  - Nuevos: {resumen['nuevos']}")
-    print(f"  - Reporte generado en: {resumen['archivo']}")
+    logging.info(
+        "Proceso terminado (%d productos) | Bajaron: %d | Subieron: %d | Nuevos: %d",
+        resumen["total"],
+        resumen["bajaron"],
+        resumen["subieron"],
+        resumen["nuevos"],
+    )
+    logging.info("Reporte generado en: %s", resumen["archivo"])
 
 
 if __name__ == "__main__":
