@@ -1,4 +1,5 @@
 from src.scraper import extraer_pagina
+from src.comparator import comparar_y_exportar
 
 
 def main():
@@ -9,9 +10,13 @@ def main():
         print(f"Error al extraer datos: {e}")
         return
 
-    print(f"Se extrajeron {len(productos)} productos.\n")
-    for p in productos[:5]:
-        print(f"- {p['titulo']} | £{p['precio']:.2f} | {p['disponibilidad']}")
+    resumen = comparar_y_exportar(productos)
+
+    print(f"\nProceso terminado ({resumen['total']} productos analizados):")
+    print(f"  - Bajaron de precio: {resumen['bajaron']}")
+    print(f"  - Subieron de precio: {resumen['subieron']}")
+    print(f"  - Nuevos: {resumen['nuevos']}")
+    print(f"  - Reporte generado en: {resumen['archivo']}")
 
 
 if __name__ == "__main__":
