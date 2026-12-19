@@ -1,7 +1,10 @@
 import logging
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 from src.comparator import comparar_y_exportar
+from src.notifier import enviar_alerta_telegram
 from src.scraper import extraer_catalogo
 
 
@@ -18,6 +21,7 @@ def configurar_logs():
 
 
 def main():
+    load_dotenv()
     configurar_logs()
     logging.info("Iniciando monitoreo de precios...")
 
@@ -37,6 +41,9 @@ def main():
         resumen["nuevos"],
     )
     logging.info("Reporte generado en: %s", resumen["archivo"])
+
+    if resumen["bajaron"] > 0:
+        enviar_alerta_telegram(resumen["productos_bajaron"])
 
 
 if __name__ == "__main__":

@@ -28,7 +28,6 @@ def _aplicar_estilos_excel(ws) -> None:
         ),
     }
 
-    # Estilo de encabezados
     headers = {}
     for col_idx, cell in enumerate(ws[1], start=1):
         cell.fill = header_fill
@@ -36,7 +35,6 @@ def _aplicar_estilos_excel(ws) -> None:
         cell.alignment = Alignment(horizontal="center", vertical="center")
         headers[cell.value] = col_idx
 
-    # Congelar fila de encabezados y activar filtros
     ws.freeze_panes = "A2"
     if ws.max_column > 0:
         ws.auto_filter.ref = ws.dimensions
@@ -46,7 +44,6 @@ def _aplicar_estilos_excel(ws) -> None:
         headers[c] for c in ("precio", "precio_anterior", "diferencia") if c in headers
     ]
 
-    # Formato de filas de datos
     for row in range(2, ws.max_row + 1):
         for col_idx in cols_numericas:
             cell = ws.cell(row=row, column=col_idx)
@@ -61,7 +58,6 @@ def _aplicar_estilos_excel(ws) -> None:
                 cell_estado.fill = fill
                 cell_estado.font = font
 
-    # Ajuste automático del ancho de columnas (tope 50 para no estirar URLs)
     for col_idx in range(1, ws.max_column + 1):
         letra = get_column_letter(col_idx)
         max_len = 0
@@ -109,10 +105,8 @@ def comparar_y_exportar(productos: list[dict]) -> dict:
 
         df_resultado["estado"] = df_resultado.apply(clasificar, axis=1)
 
-    # Guarda el snapshot limpio para la próxima ejecución
     df_actual.to_csv(HISTORIAL_CSV, index=False, encoding="utf-8-sig")
 
-    # Filtra solo los productos con novedades para la primera hoja
     df_cambios = df_resultado[df_resultado["estado"].isin(["BAJO", "SUBIO", "NUEVO"])]
 
     with pd.ExcelWriter(REPORTE_XLSX, engine="openpyxl") as writer:
@@ -122,10 +116,15 @@ def comparar_y_exportar(productos: list[dict]) -> dict:
         for ws in writer.sheets.values():
             _aplicar_estilos_excel(ws)
 
+    bajadas = df_resultado[df_resultado["estado"] == "BAJO"][
+        ["titulo", "precio_anterior", "precio", "diferencia", "url"]
+    ].to_dict("records")
+
     return {
         "total": len(df_resultado),
-        "bajaron": int((df_resultado["estado"] == "BAJO").sum()),
+        "bajaron": len(bajadas),
         "subieron": int((df_resultado["estado"] == "SUBIO").sum()),
         "nuevos": int((df_resultado["estado"] == "NUEVO").sum()),
+        "productos_bajaron": bajadas,
         "archivo": str(REPORTE_XLSX),
     }
