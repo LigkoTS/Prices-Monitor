@@ -23,10 +23,15 @@ def enviar_alerta_telegram(productos_bajaron: list[dict]) -> None:
     for p in productos_bajaron[:10]:
         titulo = html.escape(str(p["titulo"]))
         url_producto = html.escape(str(p["url"]))
+        precio_anterior = float(p["precio_anterior"])
+        precio_actual = float(p["precio"])
+        diferencia = abs(float(p["diferencia"]))
+        porcentaje = (diferencia / precio_anterior) * 100 if precio_anterior > 0 else 0.0
+
         lineas.append(
             f"• <b>{titulo}</b>\n"
-            f"  Antes: £{p['precio_anterior']:.2f} → Ahora: £{p['precio']:.2f} "
-            f"({p['diferencia']:.2f})\n"
+            f"  Antes: £{precio_anterior:.2f} → Ahora: £{precio_actual:.2f}\n"
+            f"  Descuento: <b>-{porcentaje:.1f}%</b> (-£{diferencia:.2f})\n"
             f"  {url_producto}"
         )
 
